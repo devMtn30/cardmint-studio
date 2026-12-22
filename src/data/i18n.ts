@@ -132,7 +132,7 @@ export const UI_COPY = {
     oneTimeLabel: '1회 결제 · 평생 소장 · 구독 없음',
     buyNowCta: '지금 평생권 구매하기',
     checkoutPendingNote:
-      '결제 링크가 아직 연결되지 않았습니다. 아래 라이선스 키 입력 또는 운영자 설정(docs/REVENUE_ACTIVATION.md)을 완료해 주세요.',
+      '온라인 결제가 곧 오픈됩니다. 발급받으신 라이선스 키가 있다면 아래에 입력해 즉시 Pro를 활성화할 수 있습니다.',
     licenseSectionTitle: '이미 라이선스 키가 있으신가요?',
     licensePlaceholder: 'CMPRO1.xxxxx.xxxxx 또는 발급받은 키 입력',
     licenseVerifyBtn: '키 인증 및 활성화',
@@ -303,7 +303,7 @@ export const UI_COPY = {
     oneTimeLabel: 'One-time payment · Lifetime access · No subscription',
     buyNowCta: 'Get Lifetime Pro',
     checkoutPendingNote:
-      'Checkout URL is not yet connected. Enter a signed license key below or follow docs/REVENUE_ACTIVATION.md to link payments.',
+      'Direct online checkout is opening soon. If you already received a Pro license key, enter it below to unlock immediately.',
     licenseSectionTitle: 'Already have a license key?',
     licensePlaceholder: 'Paste CMPRO1.xxxxx.xxxxx or issued license key',
     licenseVerifyBtn: 'Verify & Unlock',

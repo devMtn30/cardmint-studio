@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Check, Crown, ExternalLink, KeyRound, ShieldCheck, X } from 'lucide-react';
 import { getCheckoutUrlForLocale, PRICING } from '../config/monetization';
 import { UI_COPY } from '../data/i18n';
@@ -28,6 +28,15 @@ export function UpgradeModal({
   const [keyInput, setKeyInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [verifying, setVerifying] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 

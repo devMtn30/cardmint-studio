@@ -93,4 +93,18 @@ describe('CardMint Studio App', () => {
     fireEvent.click(toggleBtn);
     expect(screen.getByDisplayValue('My custom unedited quote text')).toBeInTheDocument();
   });
+
+  it('closes UpgradeModal on Escape and hides internal docs paths from end users', async () => {
+    render(<App />);
+    const upgradeBtn = screen.getAllByRole('button', { name: /Upgrade Pro|Pro 업그레이드/i })[0]!;
+    fireEvent.click(upgradeBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).not.toContain('docs/REVENUE_ACTIVATION.md');
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
 });

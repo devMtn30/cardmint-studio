@@ -88,4 +88,14 @@ describe('renderer & monetization gating', () => {
       reason: 'zip',
     });
   });
+
+  it('renders portrait demo dashboard cleanly for iPhone mockup frame', () => {
+    const { ctx, fillText } = createSpyContext();
+    const state = createInitialState('en', 'mockup');
+    state.aspectRatio = '4:5';
+    state.mockup.frame = 'iphone';
+    expect(() => renderStudioCanvas(ctx, state, { scale: 1, isPro: false })).not.toThrow();
+    const drawn = fillText.mock.calls.map((c) => String(c[0]));
+    expect(drawn).toContain('48.9K');
+  });
 });

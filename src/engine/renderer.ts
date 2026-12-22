@@ -482,10 +482,101 @@ function drawDemoDashboard(
   w: number,
   h: number,
   accent: string,
+  isMobileFrame = false,
 ): void {
   ctx.save();
   ctx.fillStyle = '#0B1019';
   ctx.fillRect(x, y, w, h);
+
+  const isPortrait = isMobileFrame || h > w * 1.15;
+
+  if (isPortrait) {
+    const p = Math.max(14, Math.round(w * 0.065));
+    const topInset = isMobileFrame ? 52 : Math.max(18, Math.round(w * 0.08));
+    const innerW = w - p * 2;
+
+    // Header row safely below Dynamic Island
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = `700 ${Math.max(14, Math.round(w * 0.055))}px "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Revenue', x + p, y + topInset, Math.max(60, innerW * 0.6));
+
+    ctx.fillStyle = accent;
+    ctx.font = `700 ${Math.max(11, Math.round(w * 0.04))}px "JetBrains Mono", monospace`;
+    ctx.textAlign = 'right';
+    ctx.fillText('+184%', x + w - p, y + topInset + 3, Math.max(40, innerW * 0.35));
+
+    // Hero MRR Card (full width)
+    const heroTop = y + topInset + Math.round(h * 0.075);
+    const heroH = Math.round(h * 0.16);
+    drawRoundedRect(ctx, x + p, heroTop, innerW, heroH, 14);
+    ctx.fillStyle = '#131B2B';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = `600 ${Math.max(10, Math.round(w * 0.036))}px "JetBrains Mono", monospace`;
+    ctx.fillText('MRR', x + p + 14, heroTop + 14, innerW - 28);
+
+    ctx.fillStyle = accent;
+    ctx.font = `800 ${Math.max(18, Math.round(w * 0.085))}px "Plus Jakarta Sans", sans-serif`;
+    ctx.fillText('$14,820', x + p + 14, heroTop + Math.round(heroH * 0.42), innerW - 28);
+
+    // 2-column compact metric cards
+    const gap = Math.round(p * 0.65);
+    const subTop = heroTop + heroH + gap;
+    const subH = Math.round(h * 0.145);
+    const mW = (innerW - gap) / 2;
+    const subMetrics = [
+      { label: 'EXPORTS', value: '48.9K' },
+      { label: 'CONV.', value: '6.4%' },
+    ];
+    subMetrics.forEach((m, i) => {
+      const mx = x + p + i * (mW + gap);
+      drawRoundedRect(ctx, mx, subTop, mW, subH, 12);
+      ctx.fillStyle = '#131B2B';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = `600 ${Math.max(9, Math.round(w * 0.03))}px "JetBrains Mono", monospace`;
+      ctx.fillText(m.label, mx + 12, subTop + 12, Math.max(40, mW - 24));
+
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = `800 ${Math.max(14, Math.round(w * 0.062))}px "Plus Jakarta Sans", sans-serif`;
+      ctx.fillText(m.value, mx + 12, subTop + Math.round(subH * 0.44), Math.max(40, mW - 24));
+    });
+
+    // 7-bar mobile chart panel
+    const chartTop = subTop + subH + gap;
+    const chartH = Math.max(60, y + h - p - chartTop);
+    drawRoundedRect(ctx, x + p, chartTop, innerW, chartH, 14);
+    ctx.fillStyle = '#111827';
+    ctx.fill();
+
+    const mobileBars = [0.32, 0.48, 0.4, 0.64, 0.72, 0.84, 0.96];
+    const barInnerW = innerW - 28;
+    const step = barInnerW / mobileBars.length;
+    mobileBars.forEach((ratio, idx) => {
+      const bw = Math.max(8, step * 0.58);
+      const bh = Math.max(10, (chartH - 32) * ratio);
+      const bx = x + p + 14 + idx * step;
+      const by = chartTop + chartH - 16 - bh;
+      drawRoundedRect(ctx, bx, by, bw, bh, 6);
+      ctx.fillStyle = idx >= mobileBars.length - 2 ? accent : 'rgba(56, 189, 248, 0.55)';
+      ctx.fill();
+    });
+
+    ctx.restore();
+    return;
+  }
 
   const p = Math.max(18, Math.round(w * 0.04));
   // Header strip
@@ -493,12 +584,12 @@ function drawDemoDashboard(
   ctx.font = `700 ${Math.max(14, Math.round(w * 0.025))}px "Plus Jakarta Sans", sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('Revenue Overview', x + p, y + p);
+  ctx.fillText('Revenue Overview', x + p, y + p, Math.max(80, (w - p * 2) * 0.65));
 
   ctx.fillStyle = accent;
   ctx.font = `700 ${Math.max(12, Math.round(w * 0.018))}px "JetBrains Mono", monospace`;
   ctx.textAlign = 'right';
-  ctx.fillText('+184% MoM', x + w - p, y + p + 2);
+  ctx.fillText('+184% MoM', x + w - p, y + p + 2, Math.max(60, (w - p * 2) * 0.3));
 
   // Metric cards
   const cardTop = y + p + Math.round(h * 0.14);
@@ -522,11 +613,11 @@ function drawDemoDashboard(
     ctx.textAlign = 'left';
     ctx.fillStyle = '#94A3B8';
     ctx.font = `600 ${Math.max(10, Math.round(w * 0.015))}px "JetBrains Mono", monospace`;
-    ctx.fillText(m.label, mx + 14, cardTop + 14);
+    ctx.fillText(m.label, mx + 14, cardTop + 14, Math.max(40, mW - 24));
 
     ctx.fillStyle = i === 0 ? accent : '#F8FAFC';
     ctx.font = `800 ${Math.max(14, Math.round(w * 0.028))}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText(m.value, mx + 14, cardTop + Math.round(mH * 0.45));
+    ctx.fillText(m.value, mx + 14, cardTop + Math.round(mH * 0.45), Math.max(40, mW - 24));
   });
 
   // Bar chart
@@ -743,7 +834,7 @@ function renderMockup(
     }
     ctx.drawImage(mockupImage, dx, dy, dw, dh);
   } else {
-    drawDemoDashboard(ctx, screenX, screenY, screenW, screenH, accent);
+    drawDemoDashboard(ctx, screenX, screenY, screenW, screenH, accent, m.frame === 'iphone');
   }
 
   if (m.frame === 'iphone') {
