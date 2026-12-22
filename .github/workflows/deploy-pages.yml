@@ -1,0 +1,69 @@
+name: Deploy CardMint Studio to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit & Integration Tests
+        run: npm run test
+
+      - name: Build static bundle & SEO routes
+        env:
+          VITE_BASE_PATH: /cardmint-studio/
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://devmtn30.github.io/cardmint-studio' }}
+          VITE_CHECKOUT_URL_KR: ${{ vars.VITE_CHECKOUT_URL_KR }}
+          VITE_CHECKOUT_URL_GLOBAL: ${{ vars.VITE_CHECKOUT_URL_GLOBAL }}
+          VITE_LICENSE_VERIFY_URL: ${{ vars.VITE_LICENSE_VERIFY_URL }}
+          VITE_LICENSE_PUBLIC_KEY_JWK: ${{ vars.VITE_LICENSE_PUBLIC_KEY_JWK }}
+          VITE_AD_PROVIDER: ${{ vars.VITE_AD_PROVIDER || 'none' }}
+          VITE_ADSENSE_CLIENT_ID: ${{ vars.VITE_ADSENSE_CLIENT_ID }}
+          VITE_ADSENSE_SLOT_MAIN: ${{ vars.VITE_ADSENSE_SLOT_MAIN }}
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

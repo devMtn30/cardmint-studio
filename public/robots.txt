@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://devmtn30.github.io/cardmint-studio/sitemap.xml
