@@ -212,6 +212,9 @@ export function loadSavedLicense(): LicenseRecord | null {
     if (parsed.verifiedVia === 'ecdsa-local' && !parsed.key.startsWith('CMPRO1.')) {
       return null;
     }
+    if (parsed.verifiedVia === 'remote-api' && !getMonetizationConfig().licenseVerifyUrl) {
+      return null;
+    }
     if (parsed.expiresAt !== undefined) {
       if (typeof parsed.expiresAt !== 'string') return null;
       const expMs = Date.parse(parsed.expiresAt);

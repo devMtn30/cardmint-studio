@@ -120,6 +120,16 @@ describe('loadSavedLicense & revalidateSavedLicense', () => {
       }),
     );
     expect(loadSavedLicense()).toBeNull();
+
+    localStorage.setItem(
+      'cardmint.studio.license.v1',
+      JSON.stringify({
+        key: 'SPOOFED-REMOTE-KEY',
+        plan: 'lifetime',
+        verifiedVia: 'remote-api',
+      }),
+    );
+    expect(loadSavedLicense()).toBeNull();
   });
 
   it('revalidates ECDSA signature for saved local license records', async () => {

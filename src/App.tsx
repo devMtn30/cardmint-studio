@@ -175,11 +175,13 @@ export function App() {
         if (typeof reader.result !== 'string') return;
         const dataUrl = reader.result;
         if (target === 'mockup') {
-          setState((prev) => ({
-            ...prev,
-            mode: 'mockup',
-            mockup: { ...prev.mockup, imageDataUrl: dataUrl },
-          }));
+          setState((prev) =>
+            alignTemplateWithMode({
+              ...prev,
+              mode: 'mockup',
+              mockup: { ...prev.mockup, imageDataUrl: dataUrl },
+            }),
+          );
         } else {
           setState((prev) => ({
             ...prev,
