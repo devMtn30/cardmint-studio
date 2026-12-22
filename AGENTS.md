@@ -1,0 +1,4 @@
+# AGENTS.md — CardMint Studio Lessons
+
+- 정적 HTML 후처리(`scripts/postbuild-pages.mjs`)의 정규식 치환은 멀티라인 속성(`\s+`)을 허용하고 치환 실패 시 빌드를 중단하는 어서션을 두며, 서브경로 에셋(`./favicon.svg` → `../favicon.svg`)과 OG 절대 URL을 함께 검증한다.
+- 티어·모드 종속 상태(`showWatermark`, `exportScale`, `carouselSlides`, `templateId`)는 URL 해시 복원·모드 전환·스토리지 로드 시 현재 권한과 모드에 맞게 정규화하고, `localStorage`의 로컬 서명 라이선스(`ecdsa-local`)는 마운트 시 WebCrypto 서명을 비동기로 재검증한다.

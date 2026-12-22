@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from '../data/presets';
-import { decodeStudioState, encodeStudioState, sanitizeStudioState } from '../lib/stateCodec';
+import {
+  decodeStudioState,
+  encodeStudioState,
+  normalizeStateForTier,
+  sanitizeStudioState,
+} from '../lib/stateCodec';
 
 describe('stateCodec', () => {
   it('round-trips bilingual KO/EN studio state cleanly via base64url hash', () => {
@@ -45,5 +50,24 @@ describe('stateCodec', () => {
     expect(sanitized.aspectRatio).toBe(fallback.aspectRatio);
     expect(sanitized.mockup.padding).toBe(140);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('normalizes Pro-only fields when restoring state for Free tier users', () => {
+    const proState = createInitialState('ko', 'carousel');
+    proState.showWatermark = false;
+    proState.exportScale = 4;
+    proState.carouselSlides = [
+      ...proState.carouselSlides,
+      { id: 's4', eyebrow: 'P4', title: 'Fourth', body: 'Extra', footnote: '4' },
+    ];
+    proState.activeSlideIndex = 3;
+
+    const normalized = normalizeStateForTier(proState, false);
+    expect(normalized.showWatermark).toBe(true);
+    expect(normalized.exportScale).toBe(1);
+    expect(normalized.carouselSlides).toHaveLength(3);
+    expect(normalized.activeSlideIndex).toBe(2);
+
+    expect(normalizeStateForTier(proState, true)).toBe(proState);
   });
 });

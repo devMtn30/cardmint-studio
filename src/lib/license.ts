@@ -209,8 +209,15 @@ export function loadSavedLicense(): LicenseRecord | null {
     ) {
       return null;
     }
-    if (parsed.expiresAt && Date.parse(parsed.expiresAt) <= Date.now()) {
+    if (parsed.verifiedVia === 'ecdsa-local' && !parsed.key.startsWith('CMPRO1.')) {
       return null;
+    }
+    if (parsed.expiresAt !== undefined) {
+      if (typeof parsed.expiresAt !== 'string') return null;
+      const expMs = Date.parse(parsed.expiresAt);
+      if (!Number.isFinite(expMs) || expMs <= Date.now()) {
+        return null;
+      }
     }
     return {
       key: parsed.key,
@@ -223,6 +230,23 @@ export function loadSavedLicense(): LicenseRecord | null {
   } catch {
     return null;
   }
+}
+
+export async function revalidateSavedLicense(
+  record: LicenseRecord,
+  options?: { publicKeyJwk?: JsonWebKey; now?: Date },
+): Promise<LicenseValidationResult> {
+  if (record.verifiedVia === 'ecdsa-local') {
+    return verifyOfflineLicenseKey(record.key, options);
+  }
+  const nowMs = (options?.now ?? new Date()).getTime();
+  if (record.expiresAt !== undefined) {
+    const expMs = Date.parse(record.expiresAt);
+    if (!Number.isFinite(expMs) || expMs <= nowMs) {
+      return { ok: false, errorCode: 'expired' };
+    }
+  }
+  return { ok: true, license: record };
 }
 
 export function saveLicense(record: LicenseRecord): void {

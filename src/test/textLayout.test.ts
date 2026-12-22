@@ -22,9 +22,12 @@ describe('wrapTextLines', () => {
     expect(lines.join('')).toBe(korean);
   });
 
-  it('preserves explicit newlines and truncates with ellipsis when maxLines is set', () => {
-    const lines = wrapTextLines('Line 1\nLine 2\nLine 3\nLine 4', 200, fixedMeasure, 2);
-    expect(lines).toHaveLength(2);
-    expect(lines[1]?.endsWith('…')).toBe(true);
+  it('preserves explicit newlines and truncates with ellipsis only when overflowing maxLines', () => {
+    const exact = wrapTextLines('Line 1\nLine 2\nLine 3', 200, fixedMeasure, 3);
+    expect(exact).toEqual(['Line 1', 'Line 2', 'Line 3']);
+
+    const overflow = wrapTextLines('Line 1\nLine 2\nLine 3\nLine 4', 200, fixedMeasure, 2);
+    expect(overflow).toHaveLength(2);
+    expect(overflow[1]?.endsWith('…')).toBe(true);
   });
 });

@@ -8,18 +8,28 @@ export function wrapTextLines(
   const normalized = text.replace(/\r\n/g, '\n');
   const paragraphs = normalized.split('\n');
   const lines: string[] = [];
+  let truncated = false;
 
-  for (const paragraph of paragraphs) {
+  for (let pIdx = 0; pIdx < paragraphs.length; pIdx += 1) {
+    const paragraph = paragraphs[pIdx] ?? '';
+    const hasRemainingParagraph = paragraphs
+      .slice(pIdx + 1)
+      .some((next) => next.trim().length > 0);
+
     if (paragraph.trim() === '') {
+      if (maxLines && lines.length >= maxLines) {
+        if (hasRemainingParagraph) truncated = true;
+        break;
+      }
       lines.push('');
-      if (maxLines && lines.length >= maxLines) break;
       continue;
     }
 
     const tokens = paragraph.match(/(\S+|\s+)/g) ?? [];
     let currentLine = '';
 
-    for (const token of tokens) {
+    for (let tIdx = 0; tIdx < tokens.length; tIdx += 1) {
+      const token = tokens[tIdx] ?? '';
       const isWhitespace = /^\s+$/.test(token);
       if (isWhitespace) {
         if (currentLine.length > 0 && measureWidth(currentLine + ' ') <= safeMaxWidth) {
@@ -37,7 +47,11 @@ export function wrapTextLines(
       if (currentLine.trim().length > 0) {
         lines.push(currentLine.trimEnd());
         currentLine = '';
-        if (maxLines && lines.length >= maxLines) break;
+        if (maxLines && lines.length >= maxLines) {
+          // Current token itself still remains to be placed
+          truncated = true;
+          break;
+        }
       }
 
       if (measureWidth(token) <= safeMaxWidth) {
@@ -45,16 +59,22 @@ export function wrapTextLines(
       } else {
         // Hard-break long CJK or unspaced strings cleanly by character
         let chunk = '';
-        for (const char of Array.from(token)) {
+        const chars = Array.from(token);
+        for (let cIdx = 0; cIdx < chars.length; cIdx += 1) {
+          const char = chars[cIdx] ?? '';
           if (chunk.length > 0 && measureWidth(chunk + char) > safeMaxWidth) {
             lines.push(chunk);
             chunk = char;
-            if (maxLines && lines.length >= maxLines) break;
+            if (maxLines && lines.length >= maxLines) {
+              truncated = true;
+              chunk = '';
+              break;
+            }
           } else {
             chunk += char;
           }
         }
-        if (maxLines && lines.length >= maxLines) {
+        if (truncated) {
           currentLine = '';
           break;
         }
@@ -62,16 +82,23 @@ export function wrapTextLines(
       }
     }
 
-    if (maxLines && lines.length >= maxLines) {
-      return applyEllipsis(lines.slice(0, maxLines), safeMaxWidth, measureWidth);
+    if (truncated) {
+      break;
     }
 
     if (currentLine.trim().length > 0) {
+      if (maxLines && lines.length >= maxLines) {
+        truncated = true;
+        break;
+      }
       lines.push(currentLine.trimEnd());
     }
 
     if (maxLines && lines.length >= maxLines) {
-      return applyEllipsis(lines.slice(0, maxLines), safeMaxWidth, measureWidth);
+      if (hasRemainingParagraph) {
+        truncated = true;
+      }
+      break;
     }
   }
 
@@ -80,7 +107,12 @@ export function wrapTextLines(
     lines.pop();
   }
 
-  return lines.length > 0 ? lines : [''];
+  if (maxLines && truncated) {
+    return applyEllipsis(lines.slice(0, maxLines), safeMaxWidth, measureWidth);
+  }
+
+  const finalLines = maxLines ? lines.slice(0, maxLines) : lines;
+  return finalLines.length > 0 ? finalLines : [''];
 }
 
 function applyEllipsis(

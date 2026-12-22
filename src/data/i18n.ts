@@ -20,6 +20,28 @@ export const UI_COPY = {
     docTitle: 'CardMint Studio — 10초 완성 카드뉴스 · 인용카드 · 목업 · 썸네일 스튜디오',
     docDescription:
       '서버 업로드 0바이트! 브라우저에서 바로 스레드·인스타 카드뉴스, SNS 인용 카드, macOS/아이폰 목업, 고클릭 블로그·유튜브 썸네일을 만들고 고해상도 PNG/ZIP으로 저장하세요.',
+    modeSeo: {
+      carousel: {
+        title: '무료 카드뉴스 만들기 — 스레드·인스타 10초 제작 | CardMint Studio',
+        description:
+          '긴 글을 자동으로 스레드·인스타 카드뉴스로 분할하고 고해상도 PNG/ZIP으로 저장하세요. 회원가입 없음, 서버 업로드 0바이트.',
+      },
+      quote: {
+        title: 'SNS 인용 카드 제작기 — X·스레드 감성 문구 이미지 | CardMint Studio',
+        description:
+          '글래스모피즘, 에디토리얼 페이퍼, 네온 보더 스타일의 SNS 인용 카드를 브라우저에서 바로 제작하고 복사하세요.',
+      },
+      mockup: {
+        title: '무료 앱·웹 목업 생성기 — macOS·브라우저·iPhone 프레임 | CardMint Studio',
+        description:
+          '스크린샷을 드래그해 macOS, 브라우저, 아이폰 목업 이미지로 즉시 변환하세요. 100% 로컬 처리로 보안 걱정 없음.',
+      },
+      thumbnail: {
+        title: '유튜브·블로그 썸네일 & OG 이미지 제작기 | CardMint Studio',
+        description:
+          '클릭률을 높이는 키워드 하이라이트 16:9 유튜브 썸네일과 1200×630 블로그 OG 대표 이미지를 10초 만에 완성하세요.',
+      },
+    },
     tagline: '100% 브라우저 처리 · 회원가입 없음',
     shareBtn: '링크 공유',
     upgradeBtn: 'Pro 업그레이드',
@@ -169,6 +191,28 @@ export const UI_COPY = {
     docTitle: 'CardMint Studio — 10-Second Carousel, Quote, Mockup & Thumbnail Studio',
     docDescription:
       'Zero server uploads. Build high-converting Threads/Instagram carousels, social quote cards, macOS/iPhone mockups, and YouTube/blog covers right in your browser.',
+    modeSeo: {
+      carousel: {
+        title: 'Free Carousel Maker — Threads, Instagram & LinkedIn | CardMint Studio',
+        description:
+          'Auto-split long drafts into crisp social carousels and export high-res PNG/ZIP right in your browser. Zero uploads.',
+      },
+      quote: {
+        title: 'Social Quote Card Generator — X & Threads Visuals | CardMint Studio',
+        description:
+          'Design glassmorphic, editorial paper, and neon-border quote cards in seconds with zero sign-up.',
+      },
+      mockup: {
+        title: 'Free Device Mockup Generator — macOS, Browser & iPhone | CardMint Studio',
+        description:
+          'Drop screenshots into sleek macOS, browser, iPhone, or floating frames with 100% local browser privacy.',
+      },
+      thumbnail: {
+        title: 'YouTube Thumbnail & Blog OG Cover Maker | CardMint Studio',
+        description:
+          'Create high-CTR 16:9 YouTube thumbnails and 1200×630 Open Graph covers with highlighted keywords in 10 seconds.',
+      },
+    },
     tagline: '100% Client-Side · No Sign-Up Required',
     shareBtn: 'Share Link',
     upgradeBtn: 'Upgrade Pro',

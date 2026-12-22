@@ -1,3 +1,4 @@
+import { FREE_LIMITS } from '../config/monetization';
 import type {
   AspectRatioKey,
   CarouselSlide,
@@ -229,6 +230,30 @@ export function decodeStudioState(
   } catch {
     return { state: fallback, valid: false };
   }
+}
+
+export function normalizeStateForTier(state: StudioState, isPro: boolean): StudioState {
+  if (isPro) return state;
+  const clampedSlides =
+    state.carouselSlides.length > FREE_LIMITS.maxCarouselSlides
+      ? state.carouselSlides.slice(0, FREE_LIMITS.maxCarouselSlides)
+      : state.carouselSlides;
+  const activeSlideIndex = Math.min(state.activeSlideIndex, Math.max(0, clampedSlides.length - 1));
+  if (
+    state.showWatermark &&
+    state.exportScale === 1 &&
+    clampedSlides === state.carouselSlides &&
+    activeSlideIndex === state.activeSlideIndex
+  ) {
+    return state;
+  }
+  return {
+    ...state,
+    showWatermark: true,
+    exportScale: 1,
+    carouselSlides: clampedSlides,
+    activeSlideIndex,
+  };
 }
 
 export function loadPersistedState(fallback: StudioState): StudioState {

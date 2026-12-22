@@ -9,9 +9,44 @@ if (!fs.existsSync(indexPath)) {
   process.exit(1);
 }
 
-const baseHtml = fs.readFileSync(indexPath, 'utf8');
+const siteUrl = (process.env.VITE_SITE_URL || 'https://devmtn30.github.io/cardmint-studio').replace(
+  /\/+$/,
+  '',
+);
 
-// Copy SPA fallback for GitHub Pages
+function replaceOrThrow(html, pattern, replacement, label) {
+  const matched = typeof pattern === 'string' ? html.includes(pattern) : pattern.test(html);
+  if (!matched) {
+    throw new Error(`postbuild-pages: failed to match ${label}`);
+  }
+  return html.replace(pattern, replacement);
+}
+
+let baseHtml = fs.readFileSync(indexPath, 'utf8');
+
+// Upgrade OG & Twitter image tags to absolute URLs for social crawlers
+baseHtml = replaceOrThrow(
+  baseHtml,
+  /<meta\s+property="og:image"\s+content="\.\/og-cover\.svg"\s*\/?>/s,
+  `<meta property="og:image" content="${siteUrl}/og-cover.svg" />`,
+  'og:image',
+);
+baseHtml = replaceOrThrow(
+  baseHtml,
+  /<meta\s+name="twitter:image"\s+content="\.\/og-cover\.svg"\s*\/?>/s,
+  `<meta name="twitter:image" content="${siteUrl}/og-cover.svg" />`,
+  'twitter:image',
+);
+
+const rootHtml = replaceOrThrow(
+  baseHtml,
+  '</head>',
+  `  <link rel="canonical" href="${siteUrl}/" />\n  </head>`,
+  'root canonical',
+);
+fs.writeFileSync(indexPath, rootHtml, 'utf8');
+
+// SPA fallback for GitHub Pages (does not force a root canonical onto unknown paths)
 fs.writeFileSync(path.join(distDir, '404.html'), baseHtml, 'utf8');
 
 const routes = [
@@ -48,24 +83,39 @@ const routes = [
 for (const route of routes) {
   const dir = path.join(distDir, route.slug);
   fs.mkdirSync(dir, { recursive: true });
-  let html = baseHtml.replace(/<title>.*?<\/title>/s, `<title>${route.title}</title>`);
-  html = html.replace(
-    /<meta name="description" content="[^"]*"\s*\/?>/,
+  let html = baseHtml;
+  html = replaceOrThrow(html, /<title>.*?<\/title>/s, `<title>${route.title}</title>`, `${route.slug}:title`);
+  html = replaceOrThrow(
+    html,
+    /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/s,
     `<meta name="description" content="${route.description}" />`,
+    `${route.slug}:description`,
   );
-  html = html.replace(
-    /<meta property="og:title" content="[^"]*"\s*\/?>/,
+  html = replaceOrThrow(
+    html,
+    /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/s,
     `<meta property="og:title" content="${route.title}" />`,
+    `${route.slug}:og:title`,
   );
-  html = html.replace(
-    /<meta property="og:description" content="[^"]*"\s*\/?>/,
+  html = replaceOrThrow(
+    html,
+    /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/s,
     `<meta property="og:description" content="${route.description}" />`,
+    `${route.slug}:og:description`,
   );
-  html = html.replace(
+  html = replaceOrThrow(
+    html,
+    /<link\s+rel="icon"\s+type="image\/svg\+xml"\s+href="\.\/favicon\.svg"\s*\/?>/s,
+    '<link rel="icon" type="image/svg+xml" href="../favicon.svg" />',
+    `${route.slug}:favicon`,
+  );
+  html = replaceOrThrow(
+    html,
     '</head>',
-    `  <script>window.__CARDMINT_INITIAL_MODE__='${route.mode}';</script>\n</head>`,
+    `  <link rel="canonical" href="${siteUrl}/${route.slug}/" />\n  <script>window.__CARDMINT_INITIAL_MODE__='${route.mode}';</script>\n  </head>`,
+    `${route.slug}:head-inject`,
   );
   fs.writeFileSync(path.join(dir, 'index.html'), html, 'utf8');
 }
 
-console.log('Generated dist/404.html and 4 SEO route landing pages.');
+console.log('Generated dist/index.html (canonical + absolute OG), dist/404.html, and 4 verified SEO route landing pages.');

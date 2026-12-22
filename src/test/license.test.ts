@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { verifyOfflineLicenseKey } from '../lib/license';
+import { describe, expect, it, beforeEach } from 'vitest';
+import { loadSavedLicense, revalidateSavedLicense, verifyOfflineLicenseKey } from '../lib/license';
 
 function toBase64Url(bytes: ArrayBuffer | Uint8Array): string {
   const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -91,5 +91,50 @@ describe('verifyOfflineLicenseKey (WebCrypto ECDSA P-256)', () => {
       ok: false,
       errorCode: 'format',
     });
+  });
+});
+
+describe('loadSavedLicense & revalidateSavedLicense', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('rejects malformed expiresAt and non-CMPRO1 ecdsa-local records in localStorage', () => {
+    localStorage.setItem(
+      'cardmint.studio.license.v1',
+      JSON.stringify({
+        key: 'CMPRO1.fake.sig',
+        plan: 'lifetime',
+        verifiedVia: 'ecdsa-local',
+        expiresAt: 'bad-date',
+      }),
+    );
+    expect(loadSavedLicense()).toBeNull();
+
+    localStorage.setItem(
+      'cardmint.studio.license.v1',
+      JSON.stringify({
+        key: 'NOT-CMPRO1',
+        plan: 'lifetime',
+        verifiedVia: 'ecdsa-local',
+      }),
+    );
+    expect(loadSavedLicense()).toBeNull();
+  });
+
+  it('revalidates ECDSA signature for saved local license records', async () => {
+    const { pair, publicKeyJwk } = await generateTestKeyPair();
+    const validKey = await signTestLicense(pair.privateKey, { plan: 'lifetime' });
+    const okResult = await revalidateSavedLicense(
+      { key: validKey, plan: 'lifetime', verifiedVia: 'ecdsa-local' },
+      { publicKeyJwk },
+    );
+    expect(okResult.ok).toBe(true);
+
+    const forgedResult = await revalidateSavedLicense(
+      { key: 'CMPRO1.eyJwbGFuIjoibGlmZXRpbWUifQ.' + 'A'.repeat(86), plan: 'lifetime', verifiedVia: 'ecdsa-local' },
+      { publicKeyJwk },
+    );
+    expect(forgedResult.ok).toBe(false);
   });
 });

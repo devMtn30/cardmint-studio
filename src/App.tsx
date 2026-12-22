@@ -7,7 +7,7 @@ import { TopBar } from './components/TopBar';
 import { UpgradeModal } from './components/UpgradeModal';
 import { FREE_LIMITS } from './config/monetization';
 import { UI_COPY } from './data/i18n';
-import { createInitialState, getTemplateById } from './data/presets';
+import { createInitialState, getDefaultFreeTemplateForMode, getTemplateById } from './data/presets';
 import {
   canExportCurrentConfig,
   exportCanvasPngBlob,
@@ -15,11 +15,17 @@ import {
   triggerBlobDownload,
 } from './engine/renderer';
 import { splitTextToSlides } from './engine/textSplitter';
-import { clearSavedLicense, loadSavedLicense, saveLicense } from './lib/license';
+import {
+  clearSavedLicense,
+  loadSavedLicense,
+  revalidateSavedLicense,
+  saveLicense,
+} from './lib/license';
 import {
   decodeStudioState,
   encodeStudioState,
   loadPersistedState,
+  normalizeStateForTier,
   savePersistedState,
 } from './lib/stateCodec';
 import type { ExportScale, LicenseRecord, StudioMode, StudioState, TemplatePreset } from './types/studio';
@@ -51,33 +57,54 @@ function detectInitialLocale(): 'ko' | 'en' {
   return lang.startsWith('en') ? 'en' : 'ko';
 }
 
-function loadBootstrapState(): { state: StudioState; noticeKey?: 'restored' | 'corrupt' } {
+function alignTemplateWithMode(state: StudioState): StudioState {
+  const currentTpl = getTemplateById(state.templateId);
+  if (currentTpl.mode === state.mode) return state;
+  return {
+    ...state,
+    templateId: getDefaultFreeTemplateForMode(state.mode).id,
+  };
+}
+
+function loadBootstrapState(hasCandidateLicense: boolean): {
+  state: StudioState;
+  noticeKey?: 'restored' | 'corrupt';
+} {
   const initialMode = detectInitialMode();
   const base = createInitialState(detectInitialLocale(), initialMode);
 
   if (window.location.hash && window.location.hash.includes('state=')) {
     const decoded = decodeStudioState(window.location.hash, base);
     if (decoded.valid) {
-      return { state: decoded.state, noticeKey: 'restored' };
+      const aligned = alignTemplateWithMode(decoded.state);
+      return {
+        state: hasCandidateLicense ? aligned : normalizeStateForTier(aligned, false),
+        noticeKey: 'restored',
+      };
     }
     return { state: base, noticeKey: 'corrupt' };
   }
 
   const persisted = loadPersistedState(base);
+  let resolved = persisted;
   // Respect route-specific landing page mode if explicitly navigated to /quote, /mockup, etc.
   if (window.__CARDMINT_INITIAL_MODE__ && VALID_MODES.has(window.__CARDMINT_INITIAL_MODE__)) {
     const targetMode = window.__CARDMINT_INITIAL_MODE__;
-    if (persisted.mode !== targetMode) {
-      return { state: { ...persisted, mode: targetMode } };
+    if (resolved.mode !== targetMode) {
+      resolved = { ...resolved, mode: targetMode };
     }
   }
-  return { state: persisted };
+  resolved = alignTemplateWithMode(resolved);
+  return { state: hasCandidateLicense ? resolved : normalizeStateForTier(resolved, false) };
 }
 
 export function App() {
-  const [bootstrap] = useState(() => loadBootstrapState());
+  const [savedLicense] = useState<LicenseRecord | null>(() => loadSavedLicense());
+  const [bootstrap] = useState(() => loadBootstrapState(Boolean(savedLicense)));
   const [state, setState] = useState<StudioState>(bootstrap.state);
-  const [license, setLicense] = useState<LicenseRecord | null>(() => loadSavedLicense());
+  const [license, setLicense] = useState<LicenseRecord | null>(
+    savedLicense?.verifiedVia === 'remote-api' ? savedLicense : null,
+  );
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [mobileTab, setMobileTab] = useState<'preview' | 'edit'>('preview');
@@ -89,6 +116,25 @@ export function App() {
   const showToast = useCallback((message: string) => {
     setToast(message);
   }, []);
+
+  // Re-verify persisted ECDSA P-256 local license on mount
+  useEffect(() => {
+    if (!savedLicense || savedLicense.verifiedVia !== 'ecdsa-local') return;
+    let active = true;
+    revalidateSavedLicense(savedLicense).then((res) => {
+      if (!active) return;
+      if (res.ok) {
+        setLicense(res.license);
+      } else {
+        clearSavedLicense();
+        setLicense(null);
+        setState((prev) => normalizeStateForTier(prev, false));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [savedLicense]);
 
   useEffect(() => {
     if (!toast) return;
@@ -109,13 +155,14 @@ export function App() {
   }, [state]);
 
   useEffect(() => {
-    document.title = t.docTitle;
+    const modeSeo = t.modeSeo[state.mode];
+    document.title = modeSeo.title;
     document.documentElement.lang = state.locale;
     const descMeta = document.querySelector('meta[name="description"]');
     if (descMeta) {
-      descMeta.setAttribute('content', t.docDescription);
+      descMeta.setAttribute('content', modeSeo.description);
     }
-  }, [state.locale, t.docDescription, t.docTitle]);
+  }, [state.locale, state.mode, t.modeSeo]);
 
   const handleUploadImage = useCallback(
     (file: File, target: 'mockup' | 'logo') => {
@@ -197,7 +244,11 @@ export function App() {
     setState((prev) => {
       const currentTpl = getTemplateById(prev.templateId);
       if (currentTpl.mode === mode) return { ...prev, mode };
-      return { ...prev, mode };
+      return {
+        ...prev,
+        mode,
+        templateId: getDefaultFreeTemplateForMode(mode).id,
+      };
     });
   };
 
@@ -206,18 +257,27 @@ export function App() {
       const nextLocale = prev.locale === 'ko' ? 'en' : 'ko';
       const tpl = getTemplateById(prev.templateId);
       const nextState: StudioState = { ...prev, locale: nextLocale };
-      // Refresh localized template sample copy when switching language
-      if (tpl.carousel) {
+      // Only refresh template sample copy when the user hasn't customized that section
+      if (
+        tpl.carousel &&
+        JSON.stringify(prev.carouselSlides) === JSON.stringify(tpl.carousel[prev.locale])
+      ) {
         nextState.carouselSlides = tpl.carousel[nextLocale].map((s) => ({ ...s }));
         nextState.activeSlideIndex = Math.min(prev.activeSlideIndex, nextState.carouselSlides.length - 1);
       }
-      if (tpl.quote) {
+      if (tpl.quote && JSON.stringify(prev.quote) === JSON.stringify(tpl.quote[prev.locale])) {
         nextState.quote = { ...tpl.quote[nextLocale] };
       }
       if (tpl.mockup) {
-        nextState.mockup = { ...tpl.mockup[nextLocale], imageDataUrl: prev.mockup.imageDataUrl };
+        const { imageDataUrl: _ignored, ...currentMockupFields } = prev.mockup;
+        if (JSON.stringify(currentMockupFields) === JSON.stringify(tpl.mockup[prev.locale])) {
+          nextState.mockup = { ...tpl.mockup[nextLocale], imageDataUrl: prev.mockup.imageDataUrl };
+        }
       }
-      if (tpl.thumbnail) {
+      if (
+        tpl.thumbnail &&
+        JSON.stringify(prev.thumbnail) === JSON.stringify(tpl.thumbnail[prev.locale])
+      ) {
         nextState.thumbnail = { ...tpl.thumbnail[nextLocale] };
       }
       return nextState;

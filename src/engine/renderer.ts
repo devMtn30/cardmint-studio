@@ -596,10 +596,15 @@ function renderMockup(
   textBottomY += titleLines.length * 52 + 8;
 
   if (m.caption.trim()) {
-    ctx.font = `500 ${height >= 1000 ? 24 : 20}px ${family}`;
+    const capSize = height >= 1000 ? 24 : 20;
+    const capLineH = capSize + 10;
+    ctx.font = `500 ${capSize}px ${family}`;
     ctx.fillStyle = bg.mutedColor;
-    ctx.fillText(m.caption, width / 2, textBottomY);
-    textBottomY += 38;
+    const capLines = wrapTextLines(m.caption, width - 120, (s) => ctx.measureText(s).width, 2);
+    capLines.forEach((line, idx) => {
+      ctx.fillText(line, width / 2, textBottomY + idx * capLineH);
+    });
+    textBottomY += capLines.length * capLineH + 10;
   }
 
   // Frame bounding box
@@ -666,7 +671,7 @@ function renderMockup(
     ctx.fillStyle = '#94A3B8';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(m.title, fx + frameW / 2, fy + barH / 2 + 1);
+    ctx.fillText(m.title, fx + frameW / 2, fy + barH / 2 + 1, Math.max(80, frameW - 180));
     ctx.restore();
     screenY = fy + barH;
     screenH = frameH - barH;
@@ -692,7 +697,7 @@ function renderMockup(
     ctx.fillStyle = '#CBD5E1';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(m.urlLabel, fx + frameW / 2, fy + barH / 2 + 1);
+    ctx.fillText(m.urlLabel, fx + frameW / 2, fy + barH / 2 + 1, Math.max(80, urlW - 24));
     ctx.restore();
     screenY = fy + barH;
     screenH = frameH - barH;
@@ -764,7 +769,8 @@ function renderThumbnail(
   const accent = state.brand.accentColor;
   const family = getFontFamily(state.fontStyle);
   const padX = Math.round(width * 0.08);
-  const padY = Math.round(height * 0.1);
+  const isCompactH = height < 700;
+  const padY = Math.round(height * (isCompactH ? 0.075 : 0.1));
   const isCenter = t.layout === 'bold-center';
   const isSplit = t.layout === 'split';
 
@@ -836,13 +842,13 @@ function renderThumbnail(
   );
 
   // Giant headline with accentWord highlighting
-  const hSize = isSplit ? 68 : height >= 1000 ? 86 : 78;
+  const hSize = isCompactH ? (isSplit ? 52 : 56) : isSplit ? 68 : height >= 1000 ? 86 : 78;
   const hLineH = Math.round(hSize * 1.18);
   ctx.font = `900 ${hSize}px ${family}`;
   ctx.textBaseline = 'top';
   ctx.textAlign = isCenter ? 'center' : 'left';
   const lines = wrapTextLines(t.headline, maxHeadlineW, (s) => ctx.measureText(s).width, 3);
-  const startY = padY + 84;
+  const startY = padY + (isCompactH ? 62 : 84);
   const accentWord = t.accentWord.trim();
 
   lines.forEach((line, idx) => {
@@ -881,12 +887,14 @@ function renderThumbnail(
   });
 
   // Subheadline
-  const subTop = startY + lines.length * hLineH + 34;
-  ctx.font = `600 28px ${family}`;
+  const subTop = startY + lines.length * hLineH + (isCompactH ? 18 : 34);
+  const subSize = isCompactH ? 22 : 28;
+  const subLineH = isCompactH ? 30 : 40;
+  ctx.font = `600 ${subSize}px ${family}`;
   ctx.fillStyle = bg.mutedColor;
   const subLines = wrapTextLines(t.subheadline, maxHeadlineW, (s) => ctx.measureText(s).width, 2);
   subLines.forEach((line, idx) => {
-    ctx.fillText(line, textX, subTop + idx * 40);
+    ctx.fillText(line, textX, subTop + idx * subLineH);
   });
 
   // Bottom bar

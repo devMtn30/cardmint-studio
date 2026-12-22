@@ -697,6 +697,11 @@ export function getTemplatesByMode(mode: StudioMode): TemplatePreset[] {
   return TEMPLATE_PRESETS.filter((tpl) => tpl.mode === mode);
 }
 
+export function getDefaultFreeTemplateForMode(mode: StudioMode): TemplatePreset {
+  const modeTemplates = getTemplatesByMode(mode);
+  return modeTemplates.find((tpl) => !tpl.isPro) ?? modeTemplates[0] ?? TEMPLATE_PRESETS[0]!;
+}
+
 export function createInitialState(locale: Locale = 'ko', initialMode: StudioMode = 'carousel'): StudioState {
   const modeTemplate = getTemplatesByMode(initialMode)[0] ?? TEMPLATE_PRESETS[0]!;
   const carouselTpl = TEMPLATE_PRESETS.find((t) => t.mode === 'carousel')!;
