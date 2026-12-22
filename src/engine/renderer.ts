@@ -413,8 +413,10 @@ function renderQuoteCard(
   }
   ctx.stroke();
 
-  const innerTextColor = quote.cardTone === 'editorial-light' ? '#0F172A' : '#F8FAFC';
-  const innerMutedColor = quote.cardTone === 'editorial-light' ? '#475569' : '#94A3B8';
+  const useLightText =
+    quote.cardTone === 'neon-border' || (quote.cardTone === 'glass-dark' && bg.type !== 'light');
+  const innerTextColor = useLightText ? '#F8FAFC' : '#0F172A';
+  const innerMutedColor = useLightText ? '#94A3B8' : '#475569';
   const innerPad = Math.round(cardW * 0.085);
 
   // Oversized opening quote mark

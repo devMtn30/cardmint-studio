@@ -98,4 +98,20 @@ describe('renderer & monetization gating', () => {
     const drawn = fillText.mock.calls.map((c) => String(c[0]));
     expect(drawn).toContain('48.9K');
   });
+
+  it('uses dark ink when a glass quote card is rendered over a light theme background', () => {
+    const { ctx } = createSpyContext();
+    const fillStylesUsed: string[] = [];
+    const origFillText = ctx.fillText;
+    ctx.fillText = vi.fn((text: string, x: number, y: number, maxWidth?: number) => {
+      fillStylesUsed.push(String(ctx.fillStyle));
+      return origFillText(text, x, y, maxWidth);
+    }) as typeof ctx.fillText;
+
+    const state = createInitialState('en', 'quote');
+    state.backgroundId = 'mint-mist';
+    state.quote.cardTone = 'glass-dark';
+    renderStudioCanvas(ctx, state, { scale: 1, isPro: false });
+    expect(fillStylesUsed).toContain('#0F172A');
+  });
 });
